@@ -1,0 +1,9 @@
+Session
+Estimated cost:         $15.19
+Total duration (API):   42m 53s
+Total duration (wall):  5h 0m 47s
+Total code changes:     3082 lines added, 2 lines removed
+Usage by model:
+claude-haiku-5-5:       126.7k input, 7.9k output, 3.9k cache read, 8.3k cache write, 9 web search ($0.1077)
+claude-opus-5-5:        2.2k input, 226.6k output, 33.4m cache read, 482.3k cache write ($15.09)
+Prompt cache (main):    89 requests · 99% of input tokens from cache · no misses · warm (1h TTL, last activity 5m 35s ago)
