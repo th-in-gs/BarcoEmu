@@ -87,8 +87,10 @@ enum DemoPages {
             row(""),
             row(TT.gWhite, "     ", legs),
             row(TT.gWhite, "    ", fill(0x7F, 30)),
-            row(TT.gWhite, "    ", fill(0x7F, 3), TT.blue, TT.newBackground, TT.white,
-                " MC6802  1982 ", TT.gWhite, fill(0x7F, 8)),
+            // Control codes occupy a cell: hold graphics keeps the chip body solid
+            // across them, and the background is switched back to white, then black.
+            row(TT.gWhite, "    ", UInt8(0x7F), TT.holdGraphics, UInt8(0x7F), TT.blue, TT.newBackground,
+                TT.white, " MC6802 1982 ", TT.gWhite, TT.newBackground, fill(0x7F, 8), TT.blackBackground),
             row(TT.gWhite, "    ", fill(0x7F, 30)),
             row(TT.gWhite, "     ", String(repeating: "5 ", count: 14)),
             row(""),

@@ -2,6 +2,8 @@
 
 A macOS emulator for a 1980s **Barco Teletext advertising display controller**, reconstructed from its 2732 EPROM (labelled "BPAD C4C"). The app shows the display's monitor in a window, alongside an emulated page keypad, editing keyboard and a simulated remote computer that dials the display and loads pages.
 
+![The emulator showing a demo page in the slideshow](docs/screenshot.png)
+
 - **Operating manual:** [docs/MANUAL.md](docs/MANUAL.md). It covers the original system, worked out from the firmware, and how to use the emulator.
 
 ## Build
