@@ -108,6 +108,8 @@ final class ACIA6850 {
     var cyclesPerCharacter: UInt64 = 8333  // 1200 baud, 10 bits, 1 MHz
     /// Called with each transmitted byte.
     var onTransmit: (UInt8) -> Void = { _ in }
+    /// Called when the control register is written.
+    var onControlWrite: (UInt8) -> Void = { _ in }
 
     var statusRegister: UInt8 {
         var s: UInt8 = 0
@@ -141,6 +143,7 @@ final class ACIA6850 {
     func write(_ reg: Int, _ value: UInt8) {
         if reg & 1 == 0 {
             control = value
+            onControlWrite(value)
             if isMasterReset { rxFull = false; overrun = false; txBusyUntil = 0 }
         } else {
             if isMasterReset { return }

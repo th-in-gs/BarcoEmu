@@ -94,6 +94,8 @@ final class HostLink {
         case send([UInt8])
         /// Ring the display until it goes off-hook, then raise carrier.
         case callAndConnect(timeout: UInt64)
+        /// Wait until the display has set its ACIA up to receive a page.
+        case waitReceiverArmed(timeout: UInt64)
     }
 
     private(set) var carrier = false
@@ -106,6 +108,9 @@ final class HostLink {
     private var answeredRTS = false
     private var callDeadline: UInt64?
     private var answeredAt: UInt64?
+    private var armDeadline: UInt64?
+    /// Set when the display programs its ACIA for receiving (control = $49).
+    var receiverArmed = false
 
     var cyclesPerCharacter: UInt64 = 8333
     var cyclesPerSecond: UInt64 = 1_000_000
@@ -133,10 +138,9 @@ final class HostLink {
     func sendPages(_ pages: [DisplayPage], viaCall: Bool) {
         var s: [Event] = []
         if viaCall { s.append(.callAndConnect(timeout: 60 * cyclesPerSecond)) } else { s.append(.carrierOn) }
-        s.append(.wait(2 * cyclesPerSecond))
         for p in pages {
+            s.append(.waitReceiverArmed(timeout: 30 * cyclesPerSecond))
             s.append(.send(p.frame))
-            s.append(.wait(cyclesPerSecond / 2))
         }
         s.append(.wait(cyclesPerSecond))
         s.append(.carrierOff)
@@ -158,7 +162,7 @@ final class HostLink {
 
     func cancel() {
         script.removeAll(); outgoing.removeAll(); manualRingUntil = 0
-        callDeadline = nil; answeredAt = nil; ringing = false
+        callDeadline = nil; answeredAt = nil; armDeadline = nil; ringing = false
         setCarrier(false)
     }
 
@@ -193,6 +197,18 @@ final class HostLink {
             case .carrierOn: script.removeFirst(); setCarrier(true)
             case .carrierOff: script.removeFirst(); setCarrier(false)
             case .send(let bytes): script.removeFirst(); outgoing = bytes; nextByteAt = now; return nil
+            case .waitReceiverArmed(let timeout):
+                if receiverArmed {
+                    receiverArmed = false; armDeadline = nil; script.removeFirst()
+                    waitUntil = now + cyclesPerSecond / 10
+                    continue
+                }
+                if armDeadline == nil { armDeadline = now + timeout }
+                if now >= armDeadline! {
+                    note("Display is not listening – giving up")
+                    script.removeAll(); armDeadline = nil; setCarrier(false)
+                }
+                return nil
             case .callAndConnect(let timeout):
                 if callDeadline == nil { callDeadline = now + timeout; note("Calling the display") }
                 if let answered = answeredAt {

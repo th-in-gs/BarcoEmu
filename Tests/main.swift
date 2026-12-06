@@ -162,6 +162,18 @@ do {  // Upload: menu D (dump) sends pages to the host
     fresh.run(seconds: 10)
     check(received.contains { $0.number == 7 && $0.text.hasPrefix("REMOTE") }, "dump uploads page 7")
 }
+do {  // Dial-in: ring, auto-answer (line relay), carrier, four demo pages stored
+    let m = boot()
+    var sawOffHook = false
+    m.run(seconds: 1)
+    m.host.sendPages(DemoPages.all, viaCall: true)
+    for _ in 0..<600 { m.run(seconds: 0.1); if m.lineRelayOffHook { sawOffHook = true } }
+    check(sawOffHook, "display went off-hook to answer")
+    check(Array(m.pageDirectory().prefix(4)) == [8, 8, 8, 8], "demo pages stored via call")
+    check(m.storedPage(2)?.text.contains("OPENING HOURS") == true, "demo page 2 content")
+    check(m.doubleScan, "slideshow resumes after the call")
+    check(m.cpu.illegalOpcodeCount == 0, "no illegal opcodes")
+}
 do {  // Frame encoding round trip
     var data = [UInt8](repeating: 0x20, count: 480)
     data[0] = 0x01; data[1] = 0x41; data[479] = 0x1D

@@ -18,7 +18,12 @@
 import Foundation
 
 final class Machine: Bus6800 {
-    static let clockHz: UInt64 = 1_000_000
+    /// CPU clock (E). Inferred from the firmware: its keyboard bit loop gives
+    /// exactly 300 baud and its carousel "seconds" come out at ~1 s at 750 kHz
+    /// (e.g. a 3 MHz crystal divided by four in the 6802).
+    static let clockHz: UInt64 = 750_000
+    /// 6845 character clock: 1 MHz gives 64 us PAL lines (6 MHz SAA5050 dot clock).
+    static let videoClockHz: UInt64 = 1_000_000
 
     let rom: [UInt8]
     var internalRAM = [UInt8](repeating: 0, count: 128)
@@ -32,6 +37,8 @@ final class Machine: Bus6800 {
     let host = HostLink()
     private(set) var cpu: CPU6800!
 
+    /// Position within the video frame, in thirds of a microsecond so that CPU
+    /// cycles (4/3 us) and character clocks (1 us) are both whole numbers.
     private var framePosition = 0
     private(set) var frameCount = 0
     private var lastRingToggle: UInt64 = 0
@@ -54,6 +61,12 @@ final class Machine: Bus6800 {
             return 0xE0 | serial | rows
         }
         acia.onTransmit = { [unowned self] byte in host.displaySent(byte) }
+        // 1200 baud, 10 bits per character.
+        acia.cyclesPerCharacter = Machine.clockHz / 120
+        host.cyclesPerCharacter = Machine.clockHz / 120
+        host.cyclesPerSecond = Machine.clockHz
+        // The firmware writes $49 (7E1, RTS off) just before waiting for a page.
+        acia.onControlWrite = { [unowned self] value in if value == 0x49 { host.receiverArmed = true } }
         // The firmware's keyboard buffer is the single byte at $04.
         keyboard.readyForNext = { [unowned self] in internalRAM[4] == 0 }
         reset()
@@ -112,7 +125,7 @@ final class Machine: Bus6800 {
     }
 
     /// Runs whole frames (one frame ≈ 20 ms).
-    func runFrame() { run(cycles: crtc.frameCycles) }
+    func runFrame() { run(cycles: crtc.frameCycles * 3 / 4) }
 
     func run(seconds: Double) { run(cycles: Int(seconds * Double(Machine.clockHz))) }
 
@@ -123,14 +136,14 @@ final class Machine: Bus6800 {
         pia.setCA2(keyboard.level(at: now))
 
         // Vertical sync on CA1: high from vsync start to the end of the frame.
-        let frameLen = crtc.frameCycles
-        framePosition += used
+        let frameLen = crtc.frameCycles * 3
+        framePosition += used * 4
         if framePosition >= frameLen {
             framePosition -= frameLen
             frameCount += 1
             pia.setCA1(false)
         }
-        if framePosition >= crtc.vSyncStartCycle { pia.setCA1(true) }
+        if framePosition >= crtc.vSyncStartCycle * 3 { pia.setCA1(true) }
 
         // Host / modem
         host.displayOffHook = lineRelayOffHook
@@ -142,7 +155,7 @@ final class Machine: Bus6800 {
 
         // Ring detect: rising edge on CB1 every 10 ms while ringing.
         if host.ringing {
-            if now - lastRingToggle >= 5000 { ringLevel.toggle(); lastRingToggle = now; pia.setCB1(ringLevel) }
+            if now - lastRingToggle >= Machine.clockHz / 200 { ringLevel.toggle(); lastRingToggle = now; pia.setCB1(ringLevel) }
         } else if ringLevel {
             ringLevel = false; pia.setCB1(false)
         }

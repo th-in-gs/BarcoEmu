@@ -9,10 +9,10 @@ enum BarcoKey: String, CaseIterable {
     case backspace = "BS"
     case deleteChar = "DEL"
     case insertChar = "INS"
-    case deleteLine = "DELLINE"
-    case insertLine = "INSLINE"
-    case cutLine = "CTRLD"
-    case home = "HOME"          // clear screen
+    case insertLine = "INSLINE"  // Ctrl-L: insert a blank line
+    case cutLine = "CUTLINE"     // Ctrl-D: delete the line into the line buffer
+    case pasteLine = "PASTELINE" // Ctrl-Y: insert the line buffer above the cursor
+    case home = "HOME"          // cursor to top left (ESC HOME clears the screen)
     case menu = "END"           // memory/serial menu; END again starts the display
     case pageUp = "PGUP"        // menu: load page from memory
     case pageDown = "PGDN"      // menu: save page to memory
@@ -34,9 +34,9 @@ enum BarcoKey: String, CaseIterable {
         case .backspace: return 0x08
         case .deleteChar: return 0x7F
         case .insertChar: return 0xB0
-        case .deleteLine: return 0x0C
-        case .insertLine: return 0x19
+        case .insertLine: return 0x0C
         case .cutLine: return 0x04
+        case .pasteLine: return 0x19
         case .home: return 0xB7
         case .menu: return 0xB1
         case .pageUp: return 0xB9

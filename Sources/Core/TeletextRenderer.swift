@@ -145,8 +145,9 @@ struct TeletextRenderer {
 
         let lines = crtc.scanLinesPerRow
         let htotal = crtc.horizontalTotal
-        // Horizontal framing: picture starts ~10.5 us after the sync position.
-        let firstVisibleChar = Double(crtc.hSyncPosition) + 10.5
+        // Horizontal framing: the monitor's visible area starts a fixed time after
+        // horizontal sync (chosen so both of the firmware's modes sit centred).
+        let firstVisibleChar = Double(crtc.hSyncPosition) + 8.75
         let leftOffsetChars = Double(htotal) - firstVisibleChar
         let leftPx = Int(leftOffsetChars * Double(charWidth))
         // Vertical framing: picture starts ~23 lines after the start of vsync.

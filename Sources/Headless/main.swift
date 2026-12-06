@@ -13,6 +13,7 @@
 //   page N                print stored page N
 //   send N SECS TEXT      host sends a page over a connected line
 //   call N SECS TEXT      host rings the display, then sends the page
+//   demo                  host sends the built-in demo pages
 //   ring SECONDS          ring without connecting
 //   png FILE              save a screenshot
 //   status                print CPU / port state
@@ -91,6 +92,7 @@ for raw in args.joined(separator: " ").split(separator: ";") {
     case "send", "call":
         let f = rest.split(separator: " ", maxSplits: 2).map(String.init)
         m.host.sendPages([page(Int(f[0]) ?? 0, Int(f[1]) ?? 5, f.count > 2 ? f[2] : "")], viaCall: parts[0] == "call")
+    case "demo": m.host.sendPages(DemoPages.all, viaCall: false)
     case "ring": m.host.ring(seconds: Double(rest) ?? 3, now: m.cycles)
     case "png":
         var buf: [UInt32] = []
