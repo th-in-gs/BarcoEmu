@@ -16,23 +16,23 @@ make test     # CPU tests + end-to-end tests against the real ROM
 
 ## What's emulated
 
-- **MC6802 CPU** (`CPU6800.swift`)
+- **MC6802 CPU** (`CPU6800.swift`)  
   Full documented 6800 instruction set with cycle counts, running at
   750 kHz (inferred).
 
-- **MC6845 CRTC + SAA5050** (`Peripherals.swift`, `TeletextRenderer.swift`)
+- **MC6845 CRTC + SAA5050** (`Peripherals.swift`, `TeletextRenderer.swift`)  
   Both of the firmware's video modes, double height, mosaics,
   hold/separated graphics, flash, cursor and character rounding.
 
-- **MC6821 PIA** (`Peripherals.swift`, `Inputs.swift`)
+- **MC6821 PIA** (`Peripherals.swift`, `Inputs.swift`)  
   Keypad scanning, bit-banged 300-baud keyboard on PA4/CA2, 50 Hz vsync
   on CA1, ring detect on CB1, RAM banking and line relay on port B.
 
-- **MC6850 ACIA + modem** (`HostLink.swift`)
+- **MC6850 ACIA + modem** (`HostLink.swift`)  
   The firmware's page protocol (`STX page time EOT FF` + 480 ESC-escaped
   characters), auto-answer, uploads and downloads.
 
-- **32 KB battery-backed RAM** (`Machine.swift`)
+- **32 KB battery-backed RAM** (`Machine.swift`)  
   Two banked 16 KB halves, saved to `build/BarcoEmu.nvram`.
 
 ## Layout
